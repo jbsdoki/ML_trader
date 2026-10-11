@@ -1,0 +1,35 @@
+@inproceedings{yang2026finrlx,
+  title     = {FinRL-X: An AI-Native Modular Infrastructure for Quantitative Trading},
+  author    = {Yang, Hongyang and Zhang, Boyu and She, Yang and Liao, Xinyu and Zhang, Xiaoli},
+  booktitle = {Proceedings of the 2nd International Workshop on Decision Making and Optimization in Financial Technologies (DMO-FinTech)},
+  year      = {2026},
+  note      = {Workshop at PAKDD 2026}
+}
+
+cff-version: 1.2.0
+message: "If you use this software in academic or research work, please cite it as below."
+title: "quant-research-framework: a walk-forward backtester with ledger invariant tests and tolerance-bounded cross-language parity"
+type: software
+authors:
+  - family-names: "Vieira Gatto"
+    given-names: "Daniel"
+    alias: "DaruFinance"
+    email: "77agdg@gmail.com"
+version: "0.4.0"
+date-released: "2026-05-03"
+repository-code: "https://github.com/DaruFinance/quant-research-framework"
+url: "https://doi.org/10.5281/zenodo.19798594"
+doi: 10.5281/zenodo.19798594
+license: Apache-2.0
+keywords:
+  - backtesting
+  - walk-forward optimization
+  - quantitative finance
+  - reproducibility
+  - regime segmentation
+references:
+  - type: software
+    title: "quant-research-framework-rs (Rust port)"
+    repository-code: "https://github.com/DaruFinance/quant-research-framework-rs"
+    doi: 10.5281/zenodo.19798592
+    license: Apache-2.0
