@@ -52,8 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--bar-source",
         type=str,
-        default=None,
-        help="Optional bars source_api (e.g. alpaca) to avoid duplicate vendors",
+        default="alpaca",
+        help="bars.source_api filter (must be alpaca; Alpaca-only OHLCV)",
     )
     parser.add_argument("--published-start", type=str, default=None, help="Lower bound articles.published_at")
     parser.add_argument("--published-end", type=str, default=None, help="Upper bound articles.published_at")
@@ -86,12 +86,19 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger(__name__).warning("python-dotenv not installed; .env not loaded")
 
     from features.daily_sentiment_bars import build_daily_bars_sentiment_frame
+    from storage.bars_repo import require_alpaca_source_api
     from storage.database import connect
     from storage.schema import init_schema
 
     symbols = _parse_symbols(args.symbols)
     if not symbols:
         logging.error("Provide at least one symbol")
+        return 1
+
+    try:
+        bar_src = require_alpaca_source_api(args.bar_source)
+    except ValueError as e:
+        logging.error("%s", e)
         return 1
 
     conn = connect()
@@ -103,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         model_id=args.model_id.strip(),
         symbols=symbols,
         bar_interval=args.bar_interval.strip(),
-        bar_source_api=args.bar_source.strip() if args.bar_source else None,
+        bar_source_api=bar_src,
         published_start=args.published_start,
         published_end=args.published_end,
         bar_ts_start=args.bar_start,

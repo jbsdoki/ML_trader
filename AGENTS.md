@@ -8,13 +8,15 @@ This file is the project brief for coding agents. Prefer it over reconstructing 
 
 **ML_Trader** is a Python research/automation stack for equities:
 
-1. Ingest OHLCV bars and news into **SQLite**
+1. Ingest **Alpaca-only OHLCV bars** and **news text** (Finnhub / NewsAPI) into **SQLite**
 2. Score articles with **FinBERT**
 3. Build features (daily and **month-end monthly**)
 4. Train **XGBoost regressors** (daily open-to-close; monthly ~21-session forward return)
 5. Map predictions to discrete actions via a **symmetric τ policy**
 6. **Walk-forward backtest** with round-trip costs (Phase 1)
 7. **Alpaca paper trading** (Phase 2 — stubs only)
+
+**Data-source policy:** numeric market bars = **Alpaca only** (`bars.source_api` must be `alpaca`; enforced in `storage.bars_repo.require_alpaca_source_api` / `upsert_bars` and CLIs). News/text for the LLM path may use multiple article vendors.
 
 It is **not** a packaged pip installable app. Library code lives under `src/`; CLIs under `scripts/` add `src` to `sys.path`.
 
@@ -51,7 +53,7 @@ Key deps: `pandas`, `numpy`, `PyYAML`, `python-dotenv`, `alpaca-py`, `finnhub-py
 
 | Path | Role |
 |------|------|
-| `src/data_retrieval/` | Per-vendor fetchers (Alpaca bars, Finnhub/NewsAPI/FMP news). No mega-fetch. |
+| `src/data_retrieval/` | Alpaca bars (sole OHLCV); Finnhub/NewsAPI news text; optional unused FMP fundamentals helper. |
 | `src/pipelines/` | Orchestration: `ingest_pipeline.py` (`IngestConfig`, `run_ingest_pipeline`). |
 | `src/storage/` | SQLite: `database.py`, `schema.py`, `articles_repo`, `bars_repo`, `sentiment_repo`. |
 | `src/sentiment/` | FinBERT scorer. |
@@ -78,7 +80,7 @@ Defined in `src/storage/schema.py`:
 | Table | Keys / notes |
 |-------|----------------|
 | `articles` | PK `dedupe_key`; news metadata + `published_at` ISO. |
-| `bars` | PK `(source_api, symbol, bar_interval, bar_ts)`; OHLCV. Ingest uses `source_api=alpaca`. |
+| `bars` | PK `(source_api, symbol, bar_interval, bar_ts)`; OHLCV. **Writes and CLI reads require `source_api=alpaca`.** |
 | `article_sentiment` | PK `(dedupe_key, model_id)`; FinBERT scores; FK to articles. |
 
 Upserts use **`INSERT OR IGNORE`** / conflict-safe patterns — re-ingest should not duplicate rows.
@@ -123,7 +125,7 @@ From repo root (see `runbook.md` for flags):
 3. Daily path: `train_daily_xgb.py` → `predict_daily.py`  
    Monthly path: `train_monthly_xgb.py` → `backtest_monthly.py` / `predict_monthly.py`
 
-**Critical alignment:** training and predict must use the same `--bar-source` (usually `alpaca`) and `--model-id` (usually `finbert`).
+**Critical alignment:** training and predict must use `--bar-source alpaca` and the same `--model-id` (usually `finbert`). Non-Alpaca `--bar-source` values are rejected.
 
 Exit codes of note: ingest can return **2** on partial source errors while still writing data.
 
@@ -223,7 +225,8 @@ Plan file (outside repo, Cursor plans): `trading_decisions_roadmap_*.plan.md`. L
 
 | Symptom | Likely cause |
 |---------|----------------|
-| `No training rows` | Wrong `--bar-source`, missing bars, or insufficient history for 21-session labels |
+| `No training rows` | Missing Alpaca bars, missing FinBERT scores, or insufficient history for 21-session labels |
+| Rejected `--bar-source` / upsert | Only `alpaca` is allowed for OHLCV |
 | Tiny monthly train/test (e.g. 2+1 rows) | DB history too short for month-end + forward horizon |
 | `test_corr_pred_y=nan` | Fewer than 2 test rows or zero variance |
 | Sentiment empty | `run_sentiment` not run, or `model_id` mismatch |

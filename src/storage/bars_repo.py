@@ -27,6 +27,31 @@ from ._file_log import attach_module_file_logger
 logger = logging.getLogger(__name__)
 attach_module_file_logger(logger)
 
+# Project policy: OHLCV bars are ingested and read only from Alpaca.
+ALPACA_SOURCE_API = "alpaca"
+
+
+def require_alpaca_source_api(source_api: str | None) -> str:
+    """
+    Normalize and enforce the Alpaca-only bars policy.
+
+    Raises
+    ------
+    ValueError
+        If ``source_api`` is missing/blank or not ``alpaca``.
+    """
+    if source_api is None or not str(source_api).strip():
+        raise ValueError(
+            "OHLCV bars are Alpaca-only; pass source_api='alpaca' "
+            "(empty / any-vendor is not allowed)."
+        )
+    s = str(source_api).strip().lower()
+    if s != ALPACA_SOURCE_API:
+        raise ValueError(
+            f"OHLCV bars are Alpaca-only; source_api must be 'alpaca', got {source_api!r}."
+        )
+    return s
+
 
 def _utc_bar_ts_iso(ts: Any) -> str:
     """
@@ -149,7 +174,7 @@ def upsert_bars(
     df
         Output of ``fetch_stock_bars`` (lowercase OHLCV columns).
     source_api
-        e.g. ``\"alpaca\"``.
+        Must be ``\"alpaca\"`` (project policy: Alpaca-only OHLCV).
     bar_interval
         Must match the request (e.g. ``\"1d\"``, ``\"1h\"``) — not always inferable from df.
 
@@ -157,7 +182,13 @@ def upsert_bars(
     -------
     int
         Number of rows **newly inserted** (SQLite ``total_changes`` delta).
+
+    Raises
+    ------
+    ValueError
+        If ``source_api`` is not ``alpaca``.
     """
+    source_api = require_alpaca_source_api(source_api)
     records = _bars_df_to_records(df, source_api, bar_interval)
     if not records:
         return 0

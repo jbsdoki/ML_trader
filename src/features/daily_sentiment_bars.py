@@ -146,7 +146,7 @@ def build_daily_bars_sentiment_frame(
     model_id: str,
     symbols: list[str],
     bar_interval: str = "1d",
-    bar_source_api: str | None = None,
+    bar_source_api: str | None = "alpaca",
     published_start: str | None = None,
     published_end: str | None = None,
     bar_ts_start: str | None = None,
@@ -167,7 +167,7 @@ def build_daily_bars_sentiment_frame(
     bar_interval
         Bar frequency key stored in ``bars`` (e.g. ``1d``).
     bar_source_api
-        If set, restrict bars to this vendor (recommended when multiple sources exist).
+        Bars vendor filter. Project policy is Alpaca-only OHLCV; default ``alpaca``.
     published_start, published_end
         Optional bounds on ``articles.published_at`` (ISO strings or dates).
         For ``open_cutoff``, omit a tight lower bound so overnight news before the

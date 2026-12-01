@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         "--bar-source",
         type=str,
         default="alpaca",
-        help="bars.source_api filter (empty string = any source)",
+        help="bars.source_api filter (must be alpaca; Alpaca-only OHLCV)",
     )
     parser.add_argument("--bar-start", type=str, default=None)
     parser.add_argument("--bar-end", type=str, default=None)
@@ -103,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         time_series_split_by_anchor,
     )
     from models.xgboost import XGBoostRegressorModel
+    from storage.bars_repo import require_alpaca_source_api
     from storage.database import connect
     from storage.schema import init_schema
 
@@ -115,7 +116,11 @@ def main(argv: list[str] | None = None) -> int:
         log.error("--forward-sessions must be >= 1")
         return 1
 
-    bar_src = args.bar_source.strip() if args.bar_source and args.bar_source.strip() else None
+    try:
+        bar_src = require_alpaca_source_api(args.bar_source)
+    except ValueError as e:
+        log.error("%s", e)
+        return 1
 
     conn = connect()
     if not args.no_init_schema:

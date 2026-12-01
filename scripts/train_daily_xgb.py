@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         "--bar-source",
         type=str,
         default="alpaca",
-        help="bars.source_api filter (default: alpaca)",
+        help="bars.source_api filter (must be alpaca; Alpaca-only OHLCV)",
     )
     parser.add_argument("--published-start", type=str, default=None)
     parser.add_argument("--published-end", type=str, default=None)
@@ -94,12 +94,19 @@ def main(argv: list[str] | None = None) -> int:
         time_series_split_by_bar_ts,
     )
     from models.xgboost import XGBoostRegressorModel
+    from storage.bars_repo import require_alpaca_source_api
     from storage.database import connect
     from storage.schema import init_schema
 
     symbols = _parse_symbols(args.symbols)
     if not symbols:
         log.error("Provide at least one symbol")
+        return 1
+
+    try:
+        bar_src = require_alpaca_source_api(args.bar_source)
+    except ValueError as e:
+        log.error("%s", e)
         return 1
 
     conn = connect()
@@ -111,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         model_id=args.model_id.strip(),
         symbols=symbols,
         bar_interval=args.bar_interval.strip(),
-        bar_source_api=args.bar_source.strip() if args.bar_source else None,
+        bar_source_api=bar_src,
         published_start=args.published_start,
         published_end=args.published_end,
         bar_ts_start=args.bar_start,

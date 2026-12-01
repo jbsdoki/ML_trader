@@ -28,9 +28,9 @@ Each file talks to **one provider** and returns **pandas-friendly** tables (or a
 
 | Module | Typical use |
 |--------|----------------|
-| **`src/data_retrieval/alpaca_ingest.py`** | OHLCV from Alpaca’s market data API (same account as trading). Ingest writes **`bars`** with `source_api = alpaca`. **`get_market_clock()`** answers “is the market open?” before your scheduled job places orders. |
-| **`src/data_retrieval/finnhub_ingest.py`** | Company-scoped news by ticker and date range. Strong fit for “all headlines for `AAPL` this week.” |
-| **`src/data_retrieval/newsapi_ingest.py`** | Keyword / search-driven news (`everything`) or broad **top headlines**. Use to complement Finnhub or for macro / multi-company queries. |
+| **`src/data_retrieval/alpaca_ingest.py`** | **Sole OHLCV source.** Alpaca market data API; ingest writes **`bars`** with `source_api = alpaca` only. **`get_market_clock()`** for session open/close gating. |
+| **`src/data_retrieval/finnhub_ingest.py`** | **News/text only** — company-scoped headlines by ticker and date range (feeds FinBERT). |
+| **`src/data_retrieval/newsapi_ingest.py`** | **News/text only** — keyword / search-driven news (`everything`) or broad **top headlines**. |
 
 **Research (notebooks / one-off scripts):** import `fetch_stock_bars`, `fetch_company_news`, etc., explore DataFrames, then save Parquet/SQLite or push to cloud storage.
 
@@ -50,7 +50,7 @@ YAML config (`config.yaml` example in repo):
 python scripts/run_ingest.py --config config.yaml
 ```
 
-- **`--sources`** — comma list: `finnhub`, `newsapi`, `alpaca` (omit individual APIs you do not use). Bars are fetched only from **Alpaca** when `alpaca` is enabled.
+- **`--sources`** — comma list: `finnhub`, `newsapi`, `alpaca` (omit individual APIs you do not use). **Bars are always Alpaca** when `alpaca` is enabled; Finnhub/NewsAPI never write OHLCV.
 - **Dates** — `start` / `end` are **inclusive** calendar days for news and the bar window.
 - Exit code **2** if any symbol/source logged an error (partial success still possible); **0** if clean.
 
@@ -115,7 +115,7 @@ Ingestion modules stay **separate**; orchestration is **per-stage scripts** or *
 - **Vertical `|`** — control or data flows downward.
 - **`_|_`** — something external (scheduler) kicks the pipeline.
 - **Branches** — multiple ingestion sources feed the same SQLite store.
-- **Training vs predict** — use the same **`--bar-source`** and **`--model-id`** as in the runbook so features line up.
+- **Training vs predict** — use **`--bar-source alpaca`** and the same **`--model-id`** as in the runbook so features line up.
 
 ---
 
@@ -141,5 +141,5 @@ Ingestion modules stay **separate**; orchestration is **per-stage scripts** or *
 
 ## Next steps (not implemented here)
 
-- Backtest / walk-forward evaluation harness beyond train/validate split.
-- Alpaca paper or live execution wired to `predict_daily` outputs.
+- Monthly predict shim polish (decisions CSV, $100 notional column) and fuller real-data validation.
+- Alpaca paper or live execution (`src/execution/`, `scripts/paper_trade.py`) — Phase 2.

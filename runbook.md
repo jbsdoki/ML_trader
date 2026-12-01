@@ -24,7 +24,7 @@ Or YAML:
 python scripts/run_ingest.py --config config.yaml
 ```
 
-- **Sources:** `--sources finnhub,newsapi,alpaca` (omit any you do not need). OHLCV bars come from **Alpaca** only; training defaults expect **`bars.source_api`** to match what you ingested (see step 4).
+- **Sources:** `--sources finnhub,newsapi,alpaca` (omit any you do not need). **OHLCV bars are Alpaca-only** (`source_api=alpaca`); Finnhub/NewsAPI supply **news text** for FinBERT. Train/predict require `--bar-source alpaca`.
 - Exit code **2** means at least one source/symbol logged an error (partial success is possible).
 
 ## 2. Score sentiment (FinBERT)
@@ -43,7 +43,7 @@ Joins bars + NYSE-session sentiment (default **open-cutoff** window: prior close
 python scripts/build_daily_features.py --symbols AAPL,MSFT --model-id finbert --bar-source alpaca --out data_store/daily_features.csv
 ```
 
-Set `--bar-source` to the vendor you actually have in `bars` (check with SQL in `data_store/readme.md`).
+Use `--bar-source alpaca` (default). Non-Alpaca values are rejected.
 
 ## 4. Train XGBoost (open-to-close return)
 
@@ -51,8 +51,8 @@ Set `--bar-source` to the vendor you actually have in `bars` (check with SQL in 
 python scripts/train_daily_xgb.py --symbols AAPL --model-id finbert --bar-source alpaca --train-frac 0.8 --save-model data_store/xgb_daily.json
 ```
 
-- **`--bar-source`** must match rows in `bars` for that symbol (typically **alpaca**).
-- Requires enough overlapping **bars + scored sentiment**; otherwise you get “No training rows”.
+- **`--bar-source`** must be **alpaca** (project policy).
+- Requires enough overlapping **Alpaca bars + scored sentiment**; otherwise you get “No training rows”.
 
 ## 5. Predict
 
@@ -78,9 +78,10 @@ python -m pytest testing
 
 | Symptom | Things to check |
 |---------|-------------------|
-| No training rows | `SELECT source_api, COUNT(*) FROM bars WHERE symbol='AAPL' GROUP BY source_api;` — pass `--bar-source` to match. |
+| No training rows | Check Alpaca bars exist: `SELECT COUNT(*) FROM bars WHERE symbol='AAPL' AND source_api='alpaca';` — also FinBERT scores and date range / history length. |
 | Model file not found | Training must finish and `--save-model` must run (training failed early if no rows). |
-| Alpaca bars empty | Check API keys, `alpaca_feed`, symbol eligibility, and date range. |
+| Alpaca bars empty | Check API keys, `alpaca_feed` in `config.yaml`, symbol eligibility, and date range. |
+| Rejected `--bar-source` | Only `alpaca` is allowed for OHLCV. |
 
 ## Full pipeline (bash)
 
@@ -90,7 +91,7 @@ From the repository root (Git Bash, WSL, or Linux):
 bash scripts/run_pipeline.sh
 ```
 
-Uses `config.yaml` for ingest when present (symbols, sources, interval from YAML); `START` and `END` default to a rolling **last 30 days** and are passed on the CLI so they override YAML dates (free NewsAPI lookback). Without `config.yaml`, set `SYMBOLS`, `START`, and `END`. See comments at the top of `scripts/run_pipeline.sh`. Important variables include `BAR_SOURCE` (default `alpaca`, must match `bars.source_api` in SQLite), `MODEL_OUT`, and optional `SKIP_BUILD_FEATURES`, `SKIP_TRAIN`, `SKIP_PREDICT` for partial runs.
+Uses `config.yaml` for ingest when present (symbols, sources, interval from YAML); `START` and `END` default to a rolling **last 30 days** and are passed on the CLI so they override YAML dates (free NewsAPI lookback). Without `config.yaml`, set `SYMBOLS`, `START`, and `END`. See comments at the top of `scripts/run_pipeline.sh`. Important variables include `BAR_SOURCE` (must be `alpaca`), `MODEL_OUT`, and optional `SKIP_BUILD_FEATURES`, `SKIP_TRAIN`, `SKIP_PREDICT` for partial runs.
 
 ## Related docs
 

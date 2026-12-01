@@ -12,7 +12,7 @@
 #   INTERVAL            Bar interval for CLI ingest (default: 1d)
 #   SENTIMENT_LIMIT     Max articles per sentiment pass (default: 500)
 #   MODEL_ID            Sentiment / training id (default: finbert)
-#   BAR_SOURCE          bars.source_api filter; must match data you ingested (default: alpaca)
+#   BAR_SOURCE          bars.source_api filter; must be alpaca (Alpaca-only OHLCV; default: alpaca)
 #   TRAIN_FRAC          Training fraction (default: 0.8)
 #   MODEL_OUT           Saved XGBoost JSON path (default: data_store/xgb_daily.json)
 #   FEATURES_OUT        Daily features CSV path (default: data_store/daily_features.csv)

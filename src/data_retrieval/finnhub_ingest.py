@@ -1,7 +1,9 @@
 """
-Pull company news (and optional quote) via Finnhub REST API (finnhub-python).
+Pull company news via Finnhub REST API (finnhub-python).
 
 Requires env var ``FINNHUB_API_KEY`` or an explicit API key passed to the client.
+
+**News/text only** — OHLCV bars are Alpaca-only elsewhere in this project.
 
 **Why this file is Finnhub-specific:** Responses are Finnhub's JSON field names
 (``headline``, ``summary``, Unix ``datetime`` on news items, etc.). We map those into a
@@ -11,7 +13,6 @@ sources (compare ``newsapi_ingest`` — same *target* columns where possible).
 **Official format / API references**
 
 - Company news endpoint & fields: https://finnhub.io/docs/api/company-news
-- Quote endpoint: https://finnhub.io/docs/api/quote
 """
 
 from __future__ import annotations
@@ -172,19 +173,11 @@ def fetch_company_news(
     return _news_records_to_df(list(raw), sym)
 
 
-def fetch_quote(symbol: str, *, api_key: str | None = None) -> dict[str, Any]:
-    """
-    Latest quote for a symbol — returns Finnhub's raw dict (c, h, l, o, pc, t, …).
-
-    See Finnhub quote docs for field meanings; we do not reshape this endpoint.
-    """
-    client = _client(api_key)
-    sym = symbol.strip().upper()
-    return client.quote(sym)
-
-
 class FinnhubIngestor:
-    """Optional default API key; delegates to module-level fetch functions."""
+    """Optional default API key; delegates to module-level fetch functions.
+
+    News/text only. OHLCV / quotes are Alpaca-only elsewhere in this project.
+    """
 
     def __init__(self, api_key: str | None = None) -> None:
         """``api_key`` overrides ``FINNHUB_API_KEY`` for all methods on this instance."""
@@ -198,7 +191,3 @@ class FinnhubIngestor:
     ) -> pd.DataFrame:
         """Call :func:`fetch_company_news` with this instance's API key."""
         return fetch_company_news(symbol, start, end, api_key=self.api_key)
-
-    def quote(self, symbol: str) -> dict[str, Any]:
-        """Call :func:`fetch_quote` with this instance's API key."""
-        return fetch_quote(symbol, api_key=self.api_key)

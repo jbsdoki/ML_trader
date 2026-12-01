@@ -249,7 +249,7 @@ def build_monthly_forward_frame(
     symbols: list[str],
     model_id: str,
     bar_interval: str = "1d",
-    bar_source_api: str | None = None,
+    bar_source_api: str | None = "alpaca",
     bar_ts_start: str | None = None,
     bar_ts_end: str | None = None,
     anchor_session_start: str | None = None,
@@ -269,7 +269,8 @@ def build_monthly_forward_frame(
     model_id
         Sentiment model id (e.g. ``finbert``) for ``fetch_article_sentiment_frame``.
     bar_interval, bar_source_api
-        Passed to ``fetch_bars_multi_symbol_frame`` (restrict vendor when set).
+        Passed to ``fetch_bars_multi_symbol_frame``. Default ``bar_source_api`` is
+        ``alpaca`` (project policy: Alpaca-only OHLCV).
     bar_ts_start, bar_ts_end
         Optional ISO bounds on ``bars.bar_ts`` to limit IO.
     anchor_session_start, anchor_session_end

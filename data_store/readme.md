@@ -11,10 +11,10 @@ The primary database file is **`ml_trader.db`** in this directory when `ML_TRADE
 | Table | Role |
 |-------|------|
 | **`articles`** | Ingested news: `dedupe_key`, `symbol`, `published_at`, headline, summary, URL, etc. |
-| **`bars`** | OHLCV: composite primary key on `source_api`, `symbol`, `bar_interval`, `bar_ts`. Vendor is stored in **`source_api`** (ingest uses **`alpaca`** for market-data bars). |
+| **`bars`** | OHLCV: composite primary key on `source_api`, `symbol`, `bar_interval`, `bar_ts`. **Alpaca-only:** ingest and `upsert_bars` require `source_api = alpaca`. |
 | **`article_sentiment`** | FinBERT (or other) scores per article and `model_id`; FK to `articles.dedupe_key`. |
 
-Training and prediction scripts filter bars with **`--bar-source`**; it must match the **`source_api`** values you ingested (typically **alpaca**).
+Training and prediction scripts use **`--bar-source alpaca`** (enforced). News articles may still come from Finnhub / NewsAPI (`articles.source_api`).
 
 ## Optional: SQLite CLI
 

@@ -76,7 +76,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--symbols", type=str, default="AAPL", help="Comma-separated tickers")
     parser.add_argument("--model-id", type=str, default="finbert")
     parser.add_argument("--bar-interval", type=str, default="1d")
-    parser.add_argument("--bar-source", type=str, default="alpaca", help="bars.source_api (empty = any)")
+    parser.add_argument(
+        "--bar-source",
+        type=str,
+        default="alpaca",
+        help="bars.source_api filter (must be alpaca; Alpaca-only OHLCV)",
+    )
     parser.add_argument("--bar-start", type=str, default=None)
     parser.add_argument("--bar-end", type=str, default=None)
     parser.add_argument("--anchor-start", type=str, default=None)
@@ -120,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     from features.monthly_forward_frame import build_monthly_forward_frame
     from models.xgboost import XGBoostRegressorModel
     from policy.threshold import pred_to_action
+    from storage.bars_repo import require_alpaca_source_api
     from storage.database import connect
     from storage.schema import init_schema
 
@@ -138,7 +144,11 @@ def main(argv: list[str] | None = None) -> int:
         log.error("forward-sessions must be >= 1")
         return 1
 
-    bar_src = args.bar_source.strip() if args.bar_source and args.bar_source.strip() else None
+    try:
+        bar_src = require_alpaca_source_api(args.bar_source)
+    except ValueError as e:
+        log.error("%s", e)
+        return 1
 
     conn = connect()
     if not args.no_init_schema:

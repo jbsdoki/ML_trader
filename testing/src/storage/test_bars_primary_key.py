@@ -1,10 +1,11 @@
-"""Bars repo: composite primary key dedupes duplicate upserts."""
+"""Bars repo: composite primary key dedupes duplicate upserts; Alpaca-only source."""
 
 from __future__ import annotations
 
 import sqlite3
 
 import pandas as pd
+import pytest
 
 from storage.bars_repo import upsert_bars
 
@@ -21,12 +22,11 @@ def test_bars_second_upsert_same_pk_inserts_zero(
     assert cnt == 1
 
 
-def test_bars_different_source_same_ts_allowed(
+def test_bars_reject_non_alpaca_source(
     sqlite_conn: sqlite3.Connection,
     sample_bars_df: pd.DataFrame,
 ) -> None:
-    upsert_bars(sqlite_conn, sample_bars_df, "alpaca", "1d")
-    n = upsert_bars(sqlite_conn, sample_bars_df, "other_vendor", "1d")
-    assert n == 1
+    with pytest.raises(ValueError, match="Alpaca-only"):
+        upsert_bars(sqlite_conn, sample_bars_df, "other_vendor", "1d")
     cnt = sqlite_conn.execute("SELECT COUNT(*) FROM bars").fetchone()[0]
-    assert cnt == 2
+    assert cnt == 0

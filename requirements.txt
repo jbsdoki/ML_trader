@@ -5,8 +5,7 @@ numpy>=1.24.0
 python-dotenv>=1.0.0
 PyYAML>=6.0.0
 
-# Data ingestion
-yfinance>=0.2.0
+# Data ingestion (OHLCV bars: Alpaca only; news: Finnhub / NewsAPI)
 finnhub-python>=1.0.0
 alpaca-py>=0.21.0
 # newsapi-python>=0.2.7 #manual install this package "python -m pip install "newsapi-python>=0.2.7"

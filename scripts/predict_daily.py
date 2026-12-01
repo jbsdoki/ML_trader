@@ -65,7 +65,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--symbols", type=str, default="AAPL", help="Comma-separated tickers")
     parser.add_argument("--model-id", type=str, default="finbert", help="article_sentiment.model_id")
     parser.add_argument("--bar-interval", type=str, default="1d")
-    parser.add_argument("--bar-source", type=str, default="alpaca", help="bars.source_api")
+    parser.add_argument(
+        "--bar-source",
+        type=str,
+        default="alpaca",
+        help="bars.source_api filter (must be alpaca; Alpaca-only OHLCV)",
+    )
     parser.add_argument("--published-start", type=str, default=None)
     parser.add_argument("--published-end", type=str, default=None)
     parser.add_argument("--bar-start", type=str, default=None)
@@ -106,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         latest_bar_inference_frame,
     )
     from models.xgboost import XGBoostRegressorModel
+    from storage.bars_repo import require_alpaca_source_api
     from storage.database import connect
     from storage.schema import init_schema
 
@@ -118,6 +124,12 @@ def main(argv: list[str] | None = None) -> int:
         log.error("Model file not found: %s", args.model)
         return 1
 
+    try:
+        bar_src = require_alpaca_source_api(args.bar_source)
+    except ValueError as e:
+        log.error("%s", e)
+        return 1
+
     conn = connect()
     if not args.no_init_schema:
         init_schema(conn)
@@ -128,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
             model_id=args.model_id.strip(),
             symbols=symbols,
             bar_interval=args.bar_interval.strip(),
-            bar_source_api=args.bar_source.strip() if args.bar_source else None,
+            bar_source_api=bar_src,
             published_start=args.published_start,
             published_end=args.published_end,
             bar_ts_start=args.bar_start,
